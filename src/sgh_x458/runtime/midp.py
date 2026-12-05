@@ -148,48 +148,46 @@ class Midlet(CLDC):
 
     def invoke(self, owner, name, desc, args):
         if owner.startswith(LCDUI):
-            match owner[len(LCDUI):]:
-                case "Canvas":
-                    if name == "getWidth":
-                        return WIDTH
-                    if name == "getHeight":
-                        return CANVAS_HEIGHT
-                    if name == "getGameAction":
-                        if args[1] not in GAME_ACTIONS:
-                            raise JavaError("java/lang/IllegalArgumentException")
-                        return GAME_ACTIONS[args[1]]
-                    if name == "repaint" and args[0] is self.current:
-                        self.request_repaint(*([args[1:]] if args[1:] else []))
-                    if name == "serviceRepaints":
-                        return self.repaint(args[0])
-                    return None
-                case "Display":
-                    if name == "getDisplay":
-                        return self
-                    if name == "getCurrent":
-                        return self.current
-                    if name == "setCurrent":
-                        return self.change_display(args[-1])
-                    return True if name == "isColor" else 65536
-                case "Graphics":
-                    graphics = args[0]
-                    before = graphics.pixels
-                    result = graphics.draw(name, *args[1:])
-                    self.vm.cost += (graphics.pixels - before) * PIXEL_US
-                    return result
-                case "Image":
-                    if name == "getGraphics":
-                        return Graphics(args[0], self.drawing, self.fonts)
-                    return self.image(*args)
-                case "Font":
-                    # 0x1311F8 selects SmallFontB for bold SMALL text.
-                    _, style, size = args
-                    return self.fonts[size, style & 1 if size == 8 else 0]
-                case "Displayable":
-                    # Fun2Link also binds the same soft-key actions directly on its Canvas.
-                    return None
-                case "Command" | "Alert":
-                    return None
+            kind = owner[len(LCDUI):]
+            if kind == "Canvas":
+                if name == "getWidth":
+                    return WIDTH
+                if name == "getHeight":
+                    return CANVAS_HEIGHT
+                if name == "getGameAction":
+                    if args[1] not in GAME_ACTIONS:
+                        raise JavaError("java/lang/IllegalArgumentException")
+                    return GAME_ACTIONS[args[1]]
+                if name == "repaint" and args[0] is self.current:
+                    self.request_repaint(*([args[1:]] if args[1:] else []))
+                if name == "serviceRepaints":
+                    return self.repaint(args[0])
+                return None
+            if kind == "Display":
+                if name == "getDisplay":
+                    return self
+                if name == "getCurrent":
+                    return self.current
+                if name == "setCurrent":
+                    return self.change_display(args[-1])
+                return True if name == "isColor" else 65536
+            if kind == "Graphics":
+                graphics = args[0]
+                before = graphics.pixels
+                result = graphics.draw(name, *args[1:])
+                self.vm.cost += (graphics.pixels - before) * PIXEL_US
+                return result
+            if kind == "Image":
+                if name == "getGraphics":
+                    return Graphics(args[0], self.drawing, self.fonts)
+                return self.image(*args)
+            if kind == "Font":
+                # 0x1311F8 selects SmallFontB for bold SMALL text.
+                _, style, size = args
+                return self.fonts[size, style & 1 if size == 8 else 0]
+            if kind in ("Displayable", "Command", "Alert"):
+                # Fun2Link also binds the same soft-key actions directly on its Canvas.
+                return None
         if owner == "javax/microedition/midlet/MIDlet":
             if name == "notifyDestroyed":
                 self.closed = True

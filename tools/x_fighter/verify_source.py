@@ -139,6 +139,42 @@ def combat_input_priority():
         assert game.word(PLAYER + 0x1C) == x - 10
 
 
+def desktop_combat_input():
+    import pygame
+
+    from sgh_x458.x_fighter.play import BattleControls
+
+    with closing(Game()) as game:
+        begin(game, 1)
+        controls = BattleControls(None, None, ())
+
+        def send(event, key):
+            controls.handle_event(pygame.event.Event(event, key=key), game)
+
+        x = game.word(PLAYER + 0x1C)
+        frame, time = game.frame_number, game.time_units
+        send(pygame.KEYDOWN, pygame.K_LEFT)
+        assert game.word(PLAYER + 0x1C) == x - 10
+        assert game.frame_number > frame and game.time_units == time
+        controls.advance(game, practice.MAIN_TICK_MS - 1)
+        assert game.word(PLAYER + 0x1C) == x - 10
+        controls.advance(game, 1)
+        assert game.word(PLAYER + 0x1C) == x - 20
+        send(pygame.KEYUP, pygame.K_LEFT)
+        controls.advance(game, practice.MAIN_TICK_MS)
+        assert game.word(PLAYER + 0x1C) == x - 20
+
+        stock = game.word(STATE + 0x6C)
+        send(pygame.KEYDOWN, pygame.K_z)
+        assert game.audio_events[-1][1] == 0x5A8489
+        send(pygame.KEYDOWN, pygame.K_x)
+        assert game.word(STATE + 0x6C) == stock - 1
+        send(pygame.KEYDOWN, pygame.K_j)
+        assert game.primary_fire_requested
+        controls.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST), game)
+        assert not controls.held and not game.primary_fire_requested
+
+
 def laser_explosion_cadence():
     for handset_timing, spacing in ((False, 254), (True, HANDSET_LASER_DEATH_MS)):
         with closing(Game(handset_timing=handset_timing)) as game:
@@ -305,6 +341,7 @@ def main():
     pickup_trajectory(factory)
     editable_player_rules()
     combat_input_priority()
+    desktop_combat_input()
     laser_explosion_cadence()
     practice_starts(args.all_stages)
     score_editor_cursor()

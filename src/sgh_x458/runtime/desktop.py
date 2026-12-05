@@ -4,7 +4,6 @@ import argparse
 import os
 import sys
 from array import array
-from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from struct import Struct
@@ -12,7 +11,6 @@ from tempfile import NamedTemporaryFile
 from threading import get_native_id
 
 from . import read_asset
-from .bitmap_draw import rgb565
 from .session import HEIGHT, SAVE_SIZE, WIDTH
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -107,21 +105,25 @@ def open_game_display(size):
     return screen
 
 
-@lru_cache(maxsize=1)
-def rgb565_lookup():
-    return [bytes((*rgb565(value), 255)) for value in range(65536)]
-
-
 def rgb565_surface(frame, size):
     import pygame
 
-    words = array("H")
-    words.frombytes(frame)
+    width, height = size
+    row_bytes = width * 2
+    if len(frame) != row_bytes * height:
+        raise ValueError("RGB565 frame size does not match the surface")
     if sys.byteorder != "little":
+        words = array("H")
+        words.frombytes(frame)
         words.byteswap()
-    colors = rgb565_lookup()
-    pixels = b"".join(colors[value] for value in words)
-    return pygame.image.frombytes(pixels, size, "RGBX")
+        frame = words.tobytes()
+    surface = pygame.Surface(size, depth=16, masks=(0xF800, 0x07E0, 0x001F, 0))
+    padding = bytes(surface.get_pitch() - row_bytes)
+    if padding:
+        frame = b"".join(frame[i:i + row_bytes] + padding for i in range(0, len(frame), row_bytes))
+    surface.get_buffer().write(frame)
+    # Explicit RGB masks preserve the original 5/6-bit to 8-bit color expansion.
+    return surface.convert((0xFF0000, 0xFF00, 0xFF, 0))
 
 
 class Sound:
@@ -141,6 +143,11 @@ class Sound:
             else:
                 self.channel = pygame.mixer.Channel(0)
 
+    def clip(self, path):
+        if path not in self.clips:
+            self.clips[path] = self.load_clip(path)
+        return self.clips[path]
+
     def play(self, request, *, loops=0):
         if self.channel is None:
             return
@@ -152,10 +159,7 @@ class Sound:
         elif request == "resume":
             self.channel.unpause()
         else:
-            path = self.resolve_clip(request)
-            if path not in self.clips:
-                self.clips[path] = self.load_clip(path)
-            self.channel.play(self.clips[path], loops=loops)
+            self.channel.play(self.clip(self.resolve_clip(request)), loops=loops)
             self.request = request
 
     def active_request(self):

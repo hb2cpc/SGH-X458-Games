@@ -84,7 +84,7 @@ class GameSession:
             self.slot = ResumeSlot(path, 1, self.scores)
 
     def start_fighter(self):
-        from fighter_input import FighterInput
+        from sgh_x458.x_fighter.controls import BattleInput
         from sgh_x458.x_fighter.game import Game
         from sgh_x458.x_fighter.layout import DEFAULT_BOMBS
         from sgh_x458.x_fighter.practice import start_scene
@@ -106,7 +106,7 @@ class GameSession:
         start_scene(self.game, "battle" if scene == "boss" else scene, stage, options.get("aircraft", 1), progress,
                     self.saves / "X-Fighter")
         self.game.configure_practice(invincible=invincible, auto_fire=True, upgraded=upgraded, shield=shield, bombs=bombs)
-        self.controls = FighterInput(self.slot, self.sound, equipment)
+        self.controls = BattleInput(self.slot, self.sound, equipment)
         self.on_close = self.game.close
 
     def start_spacewar(self):

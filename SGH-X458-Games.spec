@@ -1,15 +1,19 @@
 # Single-file Windows build: no console window, project icon, smallest practical size.
-# Build from the project root with Windows x64 Python 3.12 and ffmpeg (with libvorbis) on PATH:
+# Build from the project root with Windows x64 Python 3.12 or x86 Python 3.8 and ffmpeg on PATH:
 #   python -m PyInstaller --noconfirm --workpath .local\package-build SGH-X458-Games.spec
 import shutil
 import subprocess
+import sys
 from lzma import FILTER_LZMA2, PRESET_EXTREME, compress
 from pathlib import Path
 
 root = Path(SPECPATH).resolve()
 src = root / "src"
 games = ("x_fighter", "spacewar", "mypet", "bubble_smile", "fun2link", "ultimate_golf")
-packed_dir = root / ".local" / "package-assets"
+win7 = sys.version_info[:2] == (3, 8)
+if win7 and sys.maxsize > 2**32:
+    raise SystemExit("Use 32-bit Python 3.8 to build the Windows 7 EXE")
+packed_dir = root / ".local" / ("package-assets-win7" if win7 else "package-assets")
 LZMA2 = {"id": FILTER_LZMA2, "preset": 9 | PRESET_EXTREME, "dict_size": 4 * 1024 * 1024}
 OGG_QUALITY = "6"  # Vorbis q6 (~190 kbit/s): audio shrinks from 9 MB of lossless WAV to about 2.5 MB.
 FFMPEG = shutil.which("ffmpeg")
@@ -68,7 +72,7 @@ unused_dlls = {
     "libogg-0.dll", "libopus-0.dll",
     "libopusfile-0.dll", "libwavpack-1.dll",
     "libxmp.dll", "portmidi.dll",
-    # The Universal C Runtime ships with Windows 10 and 11. VCRUNTIME140 stays.
+    # Use the system Universal C Runtime, available via Windows Update on Windows 7.
     "ucrtbase.dll",
 }
 # pygame's hook already places the required SDL DLLs at the bundle root.
@@ -101,7 +105,7 @@ exe = EXE(
     a.scripts,
     a.binaries,
     a.datas,
-    name="SGH-X458-Games",
+    name="SGH-X458-Games-Win7" if win7 else "SGH-X458-Games",
     console=False,
     upx=False,
     icon=str(src / "sgh_x458" / "resources" / "icon.ico"),

@@ -66,7 +66,7 @@ class Game(ScoreEditor, TranslatedGame):
         self.redraw_ram = None
 
     def apply_battle_key(self, code):
-        """Handle a mobile combat key and redraw between scheduled world updates."""
+        """Handle a combat key and redraw between scheduled world updates."""
         self.key(code)
         if self.word(BATTLE_KEY) != code:
             return

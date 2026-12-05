@@ -90,6 +90,18 @@ python -m venv .venv
 
 生成的 `dist\SGH-X458-Games.exe` 约 15 MB，复制到 Windows 10/11 电脑上双击即可运行。存档写在 `%LOCALAPPDATA%\SGH-X458-Games`。
 
+### Windows 7 单文件版
+
+`dist\SGH-X458-Games-Win7.exe` 是 32 位程序，面向 Windows 7 SP1 的 32 位和 64 位系统。双击即可启动，无需另装 Python。系统需要 DLL 加载更新（KB2533623、KB3063858 或包含同等修复的更新），以及 Universal CRT（KB2999226 或包含该组件的更新）。[Python 3.8 的 Windows 要求](https://docs.python.org/tr/3.8/using/windows.html) · [微软 Universal CRT 更新](https://support.microsoft.com/help/2999226)
+
+重新打包时，在构建机安装 [Python 3.8.10（32 位）](https://www.python.org/downloads/release/python-3810/)，确保 `ffmpeg` 在 PATH 中，然后在项目根目录运行：
+
+```powershell
+py -3.8-32 -m venv .local\win7-build-venv
+.\.local\win7-build-venv\Scripts\python.exe -m pip install "pygame-ce==2.5.2" "pyinstaller==6.22.3"
+.\.local\win7-build-venv\Scripts\python.exe -m PyInstaller --noconfirm --workpath .local\package-build-win7 SGH-X458-Games.spec
+```
+
 ## 逆向流程
 
 原生游戏沿用以下流程。

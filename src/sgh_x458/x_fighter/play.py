@@ -14,7 +14,7 @@ from sgh_x458.runtime.keys import DIGITS, WASD, score_entry_key
 from sgh_x458.runtime.resume import ResumeSlot
 from sgh_x458.runtime.score_editor import SCORE_ENTRY
 
-from .audio_mix import load_game_clip
+from .audio_mix import EFFECT_CUTOFF_HZ, load_game_clip
 from .controls import BattleInput, phone_code
 from .game import Game
 from .layout import ASSETS, DEFAULT_BOMBS, MAX_BOMBS
@@ -68,6 +68,10 @@ def run(args):
         pygame.display.set_caption("X-战机")
         sound = Sound(lambda request: AUDIO_PATH / clips[f"{request.address:06X}"]["file"], not args.mute,
                       load_clip=partial(load_game_clip, gain=args.volume / 100))
+        if sound.channel is not None:
+            # Filter the expensive clips before polling keyboard input.
+            for address in EFFECT_CUTOFF_HZ:
+                sound.clip(AUDIO_PATH / clips[address]["file"])
         game.on_audio = sound.play
         for event in startup_audio:
             sound.play(event)
